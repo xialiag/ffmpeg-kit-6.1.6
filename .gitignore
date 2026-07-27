@@ -1,0 +1,15 @@
+/.tmp/
+/*.log
+/prebuilt/
+/src/
+.DS_Store
+.idea
+*.aar
+android/.gradle/
+android/build/
+android/ffmpeg-kit-android-lib/build/
+android/libs/
+*.o
+*.d
+*.a
+*.so
