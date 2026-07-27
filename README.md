@@ -1,12 +1,12 @@
-# FFmpegKit 6.1.6
+# FFmpegKit 8.1.2
 
-基于 [arthenica/ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) 修改，专门用于编译 **FFmpeg 6.1.6** 版本的 Android AAR。
+基于 [arthenica/ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) 修改，专门用于编译 **FFmpeg 8.1.2** 版本的 Android AAR。
 
-此仓库与 [ffmpeg-kit-8.1.2](https://github.com/xialiag/ffmpeg-kit-8.1.2) 共享同一套源码，通过构建脚本自动检测 FFmpeg 版本，条件选择正确的源文件和编译参数。
+此仓库与 [ffmpeg-kit-6.1.6](https://github.com/xialiag/ffmpeg-kit-6.1.6) 共享同一套源码，通过构建脚本自动检测 FFmpeg 版本，条件选择正确的源文件和编译参数。
 
 ## 适用场景
 
-为 [BBDownAndroid](https://github.com/xialiag/BBDownAndroid) 提供 FFmpeg 6.x 的 AAR 依赖。FFmpeg 6.x 版本库体积更小、内存占用更低，适合对资源敏感的设备。
+为 [BBDownAndroid](https://github.com/xialiag/BBDownAndroid) 提供 FFmpeg 8.x 的 AAR 依赖。FFmpeg 8.x 是最新稳定版，编码器版本更新，支持更多特性。
 
 ## 构建
 
@@ -14,7 +14,7 @@
 export ANDROID_SDK_ROOT=/path/to/android-sdk
 export ANDROID_NDK_ROOT=/path/to/android-ndk
 
-# 将 FFmpeg 6.1.6 源码放入 src/ffmpeg
+# 将 FFmpeg 8.1.2 源码放入 src/ffmpeg
 ./android.sh \
   --disable-arm-v7a --disable-arm-v7a-neon \
   --disable-x86 --disable-x86-64 \
@@ -24,9 +24,20 @@ export ANDROID_NDK_ROOT=/path/to/android-ndk
 
 产物：`prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar`
 
-将 AAR 命名为 `ffmpeg-kit-full-v6.aar` 放入 BBDownAndroid 的 `app/libs/` 目录。
+将 AAR 命名为 `ffmpeg-kit-full-v8.aar` 放入 BBDownAndroid 的 `app/libs/` 目录。
 
-## 与 FFmpeg 8.x 的差异
+## FFmpeg 8.x 特有的适配
+
+| 适配项 | 说明 |
+|--------|------|
+| `fftools/` 目录结构 | 8.x 将 fftools 源码移入子目录 |
+| 新增源文件 | `ffmpeg_dec.c`, `ffmpeg_enc.c`, `ffmpeg_sched.c`, `graph/`, `resources/`, `textformat/` |
+| `stdbit.h` 兼容 | NDK 不支持 C23，提供兼容头文件 |
+| `AV_LOG_STDERR` 移除 | 在 `ffmpegkit.h` 中定义兼容常量 |
+| 弱符号修复 | `ffprobe.c` 的 `show_help_default` 等符号用 `__attribute__((weak))` 避免冲突 |
+| 警告抑制 | 额外 4 种新编译警告 |
+
+## 与 FFmpeg 6.x 的差异
 
 | 差异点 | 6.1.6 | 8.1.2 |
 |--------|-------|-------|
