@@ -89,7 +89,7 @@
 const char program_name[] = "ffmpeg";
 const int program_birth_year = 2000;
 
-FILE *vstats_file;
+__thread FILE *vstats_file;
 
 typedef struct BenchmarkTimeStamps {
     int64_t real_usec;
@@ -102,20 +102,24 @@ static int64_t getmaxrss(void);
 
 atomic_uint nb_output_dumped = 0;
 
-static BenchmarkTimeStamps current_time;
-AVIOContext *progress_avio = NULL;
+static __thread BenchmarkTimeStamps current_time;
+__thread AVIOContext *progress_avio = NULL;
 
-InputFile   **input_files   = NULL;
-int        nb_input_files   = 0;
+/* FFmpegKit: use thread-local storage for fftools state globals so that
+ * multiple FFmpeg executions (possibly on different worker threads) do not
+ * stomp on each other. Upstream FFmpeg uses plain globals because it exits
+ * after a single run; FFmpegKit reuses the process. */
+__thread InputFile   **input_files   = NULL;
+__thread int        nb_input_files   = 0;
 
-OutputFile   **output_files   = NULL;
-int         nb_output_files   = 0;
+__thread OutputFile   **output_files   = NULL;
+__thread int         nb_output_files   = 0;
 
-FilterGraph **filtergraphs;
-int        nb_filtergraphs;
+__thread FilterGraph **filtergraphs;
+__thread int        nb_filtergraphs;
 
-Decoder     **decoders;
-int        nb_decoders;
+__thread Decoder     **decoders;
+__thread int        nb_decoders;
 
 #if HAVE_TERMIOS_H
 
@@ -142,7 +146,7 @@ static volatile int received_sigterm = 0;
 static volatile int received_nb_signals = 0;
 static atomic_int transcode_init_done = 0;
 static volatile int ffmpeg_exited = 0;
-static int64_t copy_ts_first_pts = AV_NOPTS_VALUE;
+static __thread int64_t copy_ts_first_pts = AV_NOPTS_VALUE;
 
 /* FFmpegKit extensions */
 static report_callback ffmpegkit_report_callback = NULL;
@@ -366,6 +370,16 @@ static void ffmpeg_cleanup(int ret)
     av_freep(&input_files);
     av_freep(&output_files);
 
+    /* FFmpegKit: reset counts so the next execution in the same process
+     * starts with clean state. Upstream FFmpeg doesn't need this because it
+     * exits after one run; FFmpegKit reuses the process. Without these
+     * resets, stale nb_input_files/nb_output_files cause av_dynarray_add_nofree
+     * to read a NULL array with a non-zero count, crashing in ifile_open. */
+    nb_input_files = 0;
+    nb_output_files = 0;
+    nb_filtergraphs = 0;
+    nb_decoders = 0;
+
     uninit_opts();
 
     avformat_network_deinit();
@@ -378,6 +392,32 @@ static void ffmpeg_cleanup(int ret)
     }
     term_exit();
     ffmpeg_exited = 1;
+}
+
+/* FFmpegKit: reset all execution state so the next FFmpeg execution in the
+ * same process starts clean. Called at the start of ffmpeg_execute().
+ * Upstream FFmpeg doesn't need this because it exits after one run. */
+void ffmpeg_var_cleanup(void)
+{
+    received_sigterm = 0;
+    received_nb_signals = 0;
+    atomic_store(&transcode_init_done, 0);
+    ffmpeg_exited = 0;
+    copy_ts_first_pts = AV_NOPTS_VALUE;
+
+    vstats_file = NULL;
+    progress_avio = NULL;
+
+    atomic_store(&nb_output_dumped, 0);
+
+    input_files = NULL;
+    nb_input_files = 0;
+    output_files = NULL;
+    nb_output_files = 0;
+    filtergraphs = NULL;
+    nb_filtergraphs = 0;
+    decoders = NULL;
+    nb_decoders = 0;
 }
 
 OutputStream *ost_iter(OutputStream *prev)
@@ -1010,6 +1050,12 @@ int ffmpeg_execute(int argc, char **argv)
 
     int ret;
     BenchmarkTimeStamps ti;
+
+    /* FFmpegKit: reset all execution state before starting. FFmpegKit reuses
+     * the same process for multiple executions, so stale globals from a
+     * previous run (especially nb_input_files/nb_output_files) must be
+     * cleared to avoid crashes in ifile_open -> allocate_array_elem. */
+    ffmpeg_var_cleanup();
 
     init_dynload();
 

@@ -742,19 +742,20 @@ typedef struct FrameData {
     int                 nb_side_data;
 } FrameData;
 
-extern InputFile   **input_files;
-extern int        nb_input_files;
+/* FFmpegKit: thread-local storage for fftools state globals — see ffmpeg.c */
+extern __thread InputFile   **input_files;
+extern __thread int        nb_input_files;
 
-extern OutputFile   **output_files;
-extern int         nb_output_files;
+extern __thread OutputFile   **output_files;
+extern __thread int         nb_output_files;
 
 // complex filtergraphs
-extern FilterGraph **filtergraphs;
-extern int        nb_filtergraphs;
+extern __thread FilterGraph **filtergraphs;
+extern __thread int        nb_filtergraphs;
 
 // standalone decoders (not tied to demuxed streams)
-extern Decoder     **decoders;
-extern int        nb_decoders;
+extern __thread Decoder     **decoders;
+extern __thread int        nb_decoders;
 
 extern char *vstats_filename;
 
@@ -776,7 +777,7 @@ extern int abort_on_flags;
 extern int print_stats;
 extern int64_t stats_period;
 extern int stdin_interaction;
-extern AVIOContext *progress_avio;
+extern __thread AVIOContext *progress_avio;
 extern float max_error_rate;
 
 extern char *filter_nbthreads;
@@ -800,7 +801,7 @@ extern int copy_unknown_streams;
 
 extern int recast_media;
 
-extern FILE *vstats_file;
+extern __thread FILE *vstats_file;
 
 void term_init(void);
 void term_exit(void);
@@ -991,5 +992,9 @@ typedef void (*report_callback)(int frameNumber, float fps, float quality, int64
 void set_report_callback(report_callback callback);
 void cancel_operation(long id);
 int ffmpeg_execute(int argc, char **argv);
+
+/* FFmpegKit: reset all execution state. Called at the start of ffmpeg_execute()
+ * so that multiple FFmpeg runs in the same process start with clean globals. */
+void ffmpeg_var_cleanup(void);
 
 #endif /* FFTOOLS_FFMPEG_H */

@@ -56,20 +56,16 @@ ifeq ($(TARGET_ARCH_ABI), x86_64)
     MY_ARM_NEON := true
 endif
 
-# ===== DETECT FFMPEG VERSION FROM PREBUILT HEADERS =====
-# FFmpeg 6.x: LIBAVFORMAT_VERSION_MAJOR = 60
-# FFmpeg 8.x: LIBAVFORMAT_VERSION_MAJOR = 62
-MY_FFMPEG_VERSION_MAJOR := $(shell grep "LIBAVFORMAT_VERSION_MAJOR" $(FFMPEG_INCLUDES)/libavformat/version.h 2>/dev/null | sed 's/[^0-9]//g')
-ifeq ($(MY_FFMPEG_VERSION_MAJOR),)
-    # Fallback: try version_major.h (newer FFmpeg uses separate header)
-    MY_FFMPEG_VERSION_MAJOR := $(shell grep "LIBAVFORMAT_VERSION_MAJOR" $(FFMPEG_INCLUDES)/libavformat/version_major.h 2>/dev/null | sed 's/[^0-9]//g')
-endif
-
-ifeq ($(shell test $(MY_FFMPEG_VERSION_MAJOR) -ge 62 && echo true),true)
-    MY_FFMPEG_8PLUS := true
-else
-    MY_FFMPEG_8PLUS := false
-endif
+# ===== FFMPEG VERSION SELECTION =====
+# FFmpeg 6.x: LIBAVFORMAT_VERSION_MAJOR = 60  -> MY_FFMPEG_8PLUS=false
+# FFmpeg 8.x: LIBAVFORMAT_VERSION_MAJOR = 62  -> MY_FFMPEG_8PLUS=true
+# NOTE: Original grep+sed detection was unreliable on Windows -- version.h only
+# *references* LIBAVFORMAT_VERSION_MAJOR inside AV_VERSION_INT/AV_VERSION macros
+# (the actual #define lives in version_major.h), so sed produced empty/garbage
+# output and MY_FFMPEG_8PLUS silently fell back to false (FFmpeg 6.x sources),
+# causing the ABI mismatch crash. Hardcode the default for this v8 rebuild.
+# Override via:  ndk-build MY_FFMPEG_8PLUS=false   (for FFmpeg 6.x)
+MY_FFMPEG_8PLUS ?= true
 
 include $(CLEAR_VARS)
 LOCAL_ARM_MODE := $(MY_ARM_MODE)
@@ -146,10 +142,14 @@ endif
 MY_CFLAGS := -Wall -Werror -Wno-unused-parameter -Wno-switch -Wno-sign-compare
 
 ifeq ($(MY_FFMPEG_8PLUS),true)
-    # FFmpeg 8.x needs additional warning suppressions for new code
-    MY_CFLAGS += -Wno-single-bit-bitfield-constant-conversion \
+    # FFmpeg 8.x needs additional warning suppressions for new code.
+    # -Wno-unknown-warning-option lets older clang (NDK r25c = clang 14) ignore
+    # flags that only exist in newer clang (e.g. -Wno-single-bit-bitfield-constant-conversion).
+    MY_CFLAGS += -Wno-unknown-warning-option \
+                 -Wno-single-bit-bitfield-constant-conversion \
                  -Wno-incompatible-pointer-types-discards-qualifiers \
-                 -Wno-parentheses -Wno-unused-const-variable
+                 -Wno-parentheses -Wno-unused-const-variable \
+                 -Wno-pointer-sign
 endif
 
 MY_C_INCLUDES := $(FFMPEG_INCLUDES) $(MY_LOCAL_PATH)/../ffmpeg-kit-android-lib/src/main/cpp
