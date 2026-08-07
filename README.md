@@ -9,7 +9,7 @@
 | 文件 | FFmpeg 版本 | 说明 |
 |------|------------|------|
 | `ffmpeg-kit-full-v6.aar` | 6.1.6 | 库体积小，内存占用低 |
-| `ffmpeg-kit-full-v8.aar` | 8.1.2 | 编码器版本最新 |
+| `ffmpeg-kit-full-v9.aar` | 9.0 | 编码器版本最新 |
 
 ## 使用
 
@@ -19,13 +19,13 @@
 dependencies {
     implementation files('libs/ffmpeg-kit-full-v6.aar')
     // 或
-    implementation files('libs/ffmpeg-kit-full-v8.aar')
+    implementation files('libs/ffmpeg-kit-full-v9.aar')
 }
 ```
 
 ## 源码编译
 
-本仓库基于 [arthenica/ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) 修改，一套源码支持编译 FFmpeg 6.x 和 8.x。构建脚本自动检测 `src/ffmpeg` 目录下的 FFmpeg 版本，无需手动指定。
+本仓库基于 [arthenica/ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) 修改，一套源码支持编译 FFmpeg 6.x 和 8.x/9.x。构建脚本自动检测 `src/ffmpeg` 目录下的 FFmpeg 版本，无需手动指定。
 
 ```bash
 export ANDROID_SDK_ROOT=/path/to/android-sdk

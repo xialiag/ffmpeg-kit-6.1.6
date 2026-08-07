@@ -2,7 +2,7 @@
 
 基于 [arthenica/ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) 修改，专门用于编译 **FFmpeg 6.1.6** 版本的 Android AAR。
 
-此仓库与 [ffmpeg-kit-8.1.2](https://github.com/xialiag/ffmpeg-kit-8.1.2) 共享同一套源码，通过构建脚本自动检测 FFmpeg 版本，条件选择正确的源文件和编译参数。
+此仓库与 [ffmpeg-kit-9.0](https://github.com/xialiag/ffmpeg-kit-9.0) 共享同一套源码，通过构建脚本自动检测 FFmpeg 版本，条件选择正确的源文件和编译参数。
 
 ## 适用场景
 
@@ -26,12 +26,12 @@ export ANDROID_NDK_ROOT=/path/to/android-ndk
 
 将 AAR 命名为 `ffmpeg-kit-full-v6.aar` 放入 BBDownAndroid 的 `app/libs/` 目录。
 
-## 与 FFmpeg 8.x 的差异
+## 与 FFmpeg 9.x 的差异
 
-| 差异点 | 6.1.6 | 8.1.2 |
-|--------|-------|-------|
+| 差异点 | 6.1.6 | 9.0 |
+|--------|-------|-----|
 | 源文件结构 | 扁平命名 `fftools_ffmpeg.c` | 目录结构 `fftools/ffmpeg.c` |
-| Lavf 版本 | Lavf60.16.101 | Lavf62.x |
+| Lavf 版本 | Lavf60.16.101 | Lavf63.x |
 | configure | 支持 `--disable-postproc` | 已移除 |
 | 库体积 | 较小 | 较大 |
 | 内存占用 | 较低 | 较高 |

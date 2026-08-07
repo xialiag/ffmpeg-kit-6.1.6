@@ -59,11 +59,12 @@ endif
 # ===== FFMPEG VERSION SELECTION =====
 # FFmpeg 6.x: LIBAVFORMAT_VERSION_MAJOR = 60  -> MY_FFMPEG_8PLUS=false
 # FFmpeg 8.x: LIBAVFORMAT_VERSION_MAJOR = 62  -> MY_FFMPEG_8PLUS=true
+# FFmpeg 9.x: LIBAVFORMAT_VERSION_MAJOR = 63  -> MY_FFMPEG_8PLUS=true (same fftools layout as 8.x)
 # NOTE: Original grep+sed detection was unreliable on Windows -- version.h only
 # *references* LIBAVFORMAT_VERSION_MAJOR inside AV_VERSION_INT/AV_VERSION macros
 # (the actual #define lives in version_major.h), so sed produced empty/garbage
 # output and MY_FFMPEG_8PLUS silently fell back to false (FFmpeg 6.x sources),
-# causing the ABI mismatch crash. Hardcode the default for this v8 rebuild.
+# causing the ABI mismatch crash. Hardcode the default for this v9 rebuild.
 # Override via:  ndk-build MY_FFMPEG_8PLUS=false   (for FFmpeg 6.x)
 MY_FFMPEG_8PLUS ?= true
 

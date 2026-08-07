@@ -401,7 +401,7 @@ fi
 FFMPEG_MAJOR_VERSION=$(echo "${FFMPEG_SOURCE_VERSION}" | sed 's/\..*//;s/n//')
 echo -e "INFO: Detected FFmpeg version ${FFMPEG_SOURCE_VERSION} (major=${FFMPEG_MAJOR_VERSION})\n" 1>>"${BASEDIR}"/build.log 2>&1
 
-# Determine if FFmpeg 8.x+
+# Determine if FFmpeg 8.x+ (8.x/9.x share the same fftools layout)
 FFMPEG_8PLUS=false
 if [[ -n "${FFMPEG_MAJOR_VERSION}" ]] && [[ ${FFMPEG_MAJOR_VERSION} -ge 8 ]]; then
   FFMPEG_8PLUS=true
